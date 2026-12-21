@@ -14,6 +14,10 @@ Environment Notes:
 - Tests: `npm test` (vitest)
 Active Branch: claude/code-splitting
 
+## Recent Changes (2026-12-17, routine secret rotation)
+Production session secret, admin key and database password rotated; unused SMTP_PASS dropped from the server config. No code change, sessions were signed out once.
+State: working, deployed.
+
 ## Recent Changes (2026-10-22/23, public jobs on API credits + owner relay)
 Bridge jobs route by `X-Bridge-Requester` (from the signed-in email via `bridge-requester.ts`, `OWNER_EMAILS`; trusted only with the bridge secret). Public jobs run on the Max plan's API credits through `docker/public-api-engine.js` (Agent SDK; copy of `public-claude-apps/templates/public-api-engine.js`), spend logged to `api-ledger/`, HTTP 402 "paused" when credits are out, no Codex/subscription fallback for public. Owner jobs also use the API since 2026-10-23 (`OWNER_ENGINE=api`). When the owner's subscription path fails the bridge answers 429 `subscription_unavailable` (only with `X-Owner-Relay: 1`) and the app resends to the VM-local main-account owner relay (`OWNER_RELAY_URL`/`OWNER_RELAY_SECRET` in the VM .env). No owner relay for this app (bridge is WSL-only). Owner list comes from `OWNER_EMAILS` in the VM ecosystem config (empty default in this public repo).
 State: working, deployed. Open: credit-exhaustion path only tested with a mocked SDK; real non-owner UI submission untested.
