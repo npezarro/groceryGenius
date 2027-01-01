@@ -8,6 +8,7 @@ import { eq, desc } from "drizzle-orm";
 import { z } from "zod";
 import { seedTopUp, type SeedMode } from "./seed";
 import { hashPassword, verifyPassword, requireAuth, validateInput } from "./auth";
+import { boundedArray } from "./lib/bounded-array";
 import { getAdapters, getRecentRuns, isSourceStale } from "./pipeline/index";
 import { triggerManualRun, triggerSingleRun, getSchedulerStatus } from "./pipeline/scheduler";
 import {
@@ -176,12 +177,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const body = z.object({
         name: z.string().min(1).max(200).optional(),
-        items: z.array(z.object({
+        items: boundedArray(z.object({
           name: z.string().min(1),
           quantity: z.number().optional(),
           unit: z.string().optional(),
           checked: z.boolean().optional(),
-        })).max(500).optional(),
+        }), 500).optional(),
       }).parse(req.body);
 
       const shoppingList = await storage.createShoppingList({
@@ -202,12 +203,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const body = z.object({
         name: z.string().min(1).max(200).optional(),
-        items: z.array(z.object({
+        items: boundedArray(z.object({
           name: z.string().min(1),
           quantity: z.number().optional(),
           unit: z.string().optional(),
           checked: z.boolean().optional(),
-        })).max(500).optional(),
+        }), 500).optional(),
       }).parse(req.body);
 
       const updated = await storage.updateShoppingList(req.params.id, req.session.userId!, body);
@@ -403,7 +404,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   router.post("/api/trip-plans", async (req: Request, res: Response) => {
     try {
       const schema = z.object({
-        items: z.array(z.string().min(1)).min(1),
+        items: boundedArray(z.string().min(1), 500, 1), // same cap as a saved shopping list
         location: z.object({
           lat: z.number().min(-90).max(90),
           lng: z.number().min(-180).max(180)
@@ -476,7 +477,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // 1b. Organize a list by aisle (no price data needed)
   router.post("/api/ai/organize-list", async (req: Request, res: Response) => {
     try {
-      const { items } = z.object({ items: z.array(z.string().min(1)).min(1).max(200) }).parse(req.body);
+      const { items } = z.object({ items: boundedArray(z.string().min(1), 200, 1) }).parse(req.body);
       const groups = await organizeListByAisle(items, await bridgeRequesterOf(req));
       res.json({ groups });
     } catch (error) {
@@ -1055,12 +1056,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
         imageData: z.string().max(5242880).optional(), // base64 image, 5MB limit
         purchaseDate: z.string().optional(),
         totalAmount: z.number().optional(),
-        parsedItems: z.array(z.object({
+        parsedItems: boundedArray(z.object({
           name: z.string(),
           price: z.number(),
           quantity: z.number().optional(),
           unit: z.string().optional(),
-        })).max(200).optional(),
+        }), 200).optional(),
       }).parse(req.body);
 
       const receipt = await storage.createReceipt({
@@ -1109,14 +1110,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
         storeName: z.string().max(120).optional(),
         storeLocation: z.string().max(160).optional(),
         purchaseDate: z.string().optional(),
-        parsedItems: z.array(z.object({
+        parsedItems: boundedArray(z.object({
           name: z.string().min(1),
           price: z.number().optional(),
           quantity: z.number().optional(),
           unit: z.string().optional(),
           originalPrice: z.number().optional(),
           discount: z.number().optional(),
-        })).max(200).optional(),
+        }), 200).optional(),
       }).parse(req.body);
 
       const receipt = await storage.updateReceipt(req.params.id, req.session.userId!, {
